@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Final Exam & GPA Calculator</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons for crisp UI iconography -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Header Section -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-sm flex items-center justify-center">
+                    <i class="ph-bold ph-graduation-cap text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Finals & GPA Planner</h1>
+                    <p class="text-xs sm:text-sm text-slate-500">Rounded grade thresholds (e.g. A ≥ 92.5%) & real-time target GPA</p>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/70 transition cursor-pointer text-xs sm:text-sm font-medium text-slate-700 select-none">
+                    <input type="checkbox" id="toggleCredits" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer">
+                    <span>Use Course Credits</span>
+                </label>
+
+                <button id="resetBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium transition shadow-sm">
+                    <i class="ph ph-arrow-counter-clockwise text-base"></i>
+                    <span>Reset</span>
+                </button>
+
+                <button id="addClassBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+                    <i class="ph-bold ph-plus text-base"></i>
+                    <span>Add Class</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- Interactive Chart Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/60">
+                <div class="flex items-center gap-2">
+                    <i class="ph-fill ph-table text-indigo-600 text-lg"></i>
+                    <h2 class="font-semibold text-slate-800 text-base">Course & Final Exam Breakdown</h2>
+                </div>
+                <span class="text-xs text-slate-500">All values update automatically as you type</span>
+            </div>
+
+            <!-- Responsive Table Wrapper -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[680px]">
+                    <thead>
+                        <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            <th class="py-3.5 pl-5 pr-3 w-1/4">Class Name</th>
+                            <th class="py-3.5 px-3 w-32">Current Grade</th>
+                            <th class="py-3.5 px-3 w-40">Target Letter</th>
+                            <th class="py-3.5 px-3 w-32">Final Weight</th>
+                            <th class="py-3.5 px-3 w-24 credits-col hidden">Credits</th>
+                            <th class="py-3.5 px-3 w-48">Required on Final</th>
+                            <th class="py-3.5 pl-2 pr-5 w-12 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="coursesTableBody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Dynamic rows injected here via JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State (shown if user deletes all classes) -->
+            <div id="emptyState" class="hidden py-12 px-4 text-center">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mb-3">
+                    <i class="ph ph-books text-2xl"></i>
+                </div>
+                <h3 class="text-base font-semibold text-slate-800">No classes listed yet</h3>
+                <p class="text-sm text-slate-500 mt-1 mb-4">Add a class to calculate your required final exam score and target GPA.</p>
+                <button id="emptyAddBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+                    <i class="ph-bold ph-plus"></i>
+                    <span>Add Your First Class</span>
+                </button>
+            </div>
+
+            <!-- Bottom Table Quick Bar -->
+            <div class="px-5 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between">
+                <button id="footerAddBtn" type="button" class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700 transition py-1">
+                    <i class="ph-bold ph-plus-circle text-lg"></i>
+                    <span>Add another class</span>
+                </button>
+                <span id="courseCountLabel" class="text-xs font-medium text-slate-500">5 classes active</span>
+            </div>
+        </section>
+
+        <!-- Bottom Grid: GPA Summary & Rounded Grade Scale Reference -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- GPA Calculator Summary Card (7 cols on lg) -->
+            <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2">
+                            <div class="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+                                <i class="ph-bold ph-chart-line-up text-xl"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">Projected Semester GPA</h2>
+                                <p class="text-xs text-slate-500">Calculated from your selected Target Letter Grades</p>
+                            </div>
+                        </div>
+                        <span id="gpaModeBadge" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium">
+                            Equal Weight (1.0 cr)
+                        </span>
+                    </div>
+
+                    <!-- Big GPA Display Box -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 my-5">
+                        <div class="sm:col-span-2 bg-gradient-to-br from-indigo-600 to-indigo-700 rounded-2xl p-5 text-white shadow-sm flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-indigo-200">Target GPA (4.0 Scale)</span>
+                                <div class="flex items-baseline gap-2 mt-1">
+                                    <span id="calculatedGpa" class="text-4xl sm:text-5xl font-extrabold tracking-tight">3.74</span>
+                                    <span class="text-sm text-indigo-200 font-medium">/ 4.00</span>
+                                </div>
+                                <p id="gpaStandingText" class="text-xs text-indigo-100 mt-2 font-medium">Dean's List Standing</p>
+                            </div>
+                            <div class="hidden sm:flex h-16 w-16 rounded-2xl bg-white/10 items-center justify-center backdrop-blur-sm">
+                                <i class="ph-duotone ph-medal text-3xl text-indigo-100"></i>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 flex flex-col justify-center space-y-3">
+                            <div>
+                                <span class="text-xs text-slate-500 block">Total Credits / Classes</span>
+                                <span id="totalCreditsDisplay" class="text-lg font-bold text-slate-800">5.0</span>
+                            </div>
+                            <div class="border-t border-slate-200 pt-2">
+                                <span class="text-xs text-slate-500 block">Total Quality Points</span>
+                                <span id="totalPointsDisplay" class="text-lg font-bold text-slate-800">18.70</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Individual Class GPA Pill Breakdown -->
+                <div class="pt-3 border-t border-slate-100">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2.5">Selected Grade Breakdown</span>
+                    <div id="gpaBreakdownPills" class="flex flex-wrap gap-2">
+                        <!-- Pills dynamically generated -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Rounded Grading Thresholds Reference Card (5 cols on lg) -->
+            <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <div class="flex items-center gap-2 mb-3">
+                    <div class="p-2 rounded-xl bg-amber-50 text-amber-600">
+                        <i class="ph-bold ph-info text-xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Rounded Grade Thresholds</h2>
+                        <p class="text-xs text-slate-500">Minimum % needed to round up to each letter</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 mt-4" id="gradeScaleLegend">
+                    <!-- Grade cutoff chips injected via JS -->
+                </div>
+
+                <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-600 leading-relaxed">
+                    <strong class="text-slate-800">Formula used:</strong><br>
+                    <code class="text-indigo-700 font-mono text-[11px]">Required = (Target% − Current% × (1 − Weight)) ÷ Weight</code>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Custom Toast Notification Banner (No alert() used) -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+            <i class="ph-fill ph-check-circle text-emerald-400 text-lg"></i>
+            <span id="toastMessage">Action completed</span>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        /**
+         * Rounded Letter Grade Configuration
+         * Standard academic rounding where .5 rounds up to the next letter tier.
+         */
+        const GRADE_SCALE = [
+            { letter: 'A',  threshold: 92.5, gpa: 4.0, label: 'A (≥ 92.5%)' },
+            { letter: 'A-', threshold: 89.5, gpa: 3.7, label: 'A- (≥ 89.5%)' },
+            { letter: 'B+', threshold: 86.5, gpa: 3.3, label: 'B+ (≥ 86.5%)' },
+            { letter: 'B',  threshold: 82.5, gpa: 3.0, label: 'B (≥ 82.5%)' },
+            { letter: 'B-', threshold: 79.5, gpa: 2.7, label: 'B- (≥ 79.5%)' },
+            { letter: 'C+', threshold: 76.5, gpa: 2.3, label: 'C+ (≥ 76.5%)' },
+            { letter: 'C',  threshold: 72.5, gpa: 2.0, label: 'C (≥ 72.5%)' },
+            { letter: 'C-', threshold: 69.5, gpa: 1.7, label: 'C- (≥ 69.5%)' },
+            { letter: 'D+', threshold: 66.5, gpa: 1.3, label: 'D+ (≥ 66.5%)' },
+            { letter: 'D',  threshold: 62.5, gpa: 1.0, label: 'D (≥ 62.5%)' },
+            { letter: 'D-', threshold: 59.5, gpa: 0.7, label: 'D- (≥ 59.5%)' },
+            { letter: 'F',  threshold: 0.0,  gpa: 0.0, label: 'F (< 59.5%)' }
+        ];
+
+        // Default sample classes so the user immediately sees how the chart works
+        const DEFAULT_COURSES = [
+            { id: 1, name: 'AP Calculus / Math', current: 91.2, target: 'A',  weight: 20, credits: 4 },
+            { id: 2, name: 'English Literature', current: 88.0, target: 'A-', weight: 15, credits: 3 },
+            { id: 3, name: 'US History',         current: 94.0, target: 'A',  weight: 20, credits: 3 },
+            { id: 4, name: 'Chemistry',          current: 81.5, target: 'B+', weight: 25, credits: 4 },
+            { id: 5, name: 'Spanish III',        current: 89.0, target: 'A',  weight: 10, credits: 3 }
+        ];
+
+        // Application State
+        let courses = JSON.parse(JSON.stringify(DEFAULT_COURSES));
+        let nextId = 6;
+        let showCredits = false;
+        let toastTimeout = null;
+
+        // DOM References
+        const tableBody = document.getElementById('coursesTableBody');
+        const emptyState = document.getElementById('emptyState');
+        const courseCountLabel = document.getElementById('courseCountLabel');
+        const toggleCreditsCheckbox = document.getElementById('toggleCredits');
+        const gpaModeBadge = document.getElementById('gpaModeBadge');
+        const calculatedGpaEl = document.getElementById('calculatedGpa');
+        const gpaStandingTextEl = document.getElementById('gpaStandingText');
+        const totalCreditsDisplayEl = document.getElementById('totalCreditsDisplay');
+        const totalPointsDisplayEl = document.getElementById('totalPointsDisplay');
+        const gpaBreakdownPillsEl = document.getElementById('gpaBreakdownPills');
+        const gradeScaleLegendEl = document.getElementById('gradeScaleLegend');
+
+        /**
+         * Helper: Show subtle non-blocking toast message
+         */
+        function showToast(message) {
+            const toast = document.getElementById('toastNotification');
+            const toastMsg = document.getElementById('toastMessage');
+            toastMsg.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        /**
+         * Helper: Get grade metadata object by letter string
+         */
+        function getGradeInfo(letter) {
+            return GRADE_SCALE.find(g => g.letter === letter) || GRADE_SCALE[0];
+        }
+
+        /**
+         * Core Math: Calculate required score on final exam
+         * Formula: Required = (Target_Threshold - Current * (1 - Weight/100)) / (Weight/100)
+         */
+        function calculateRequiredFinal(current, targetLetter, weight) {
+            const gradeObj = getGradeInfo(targetLetter);
+            const targetThreshold = gradeObj.threshold;
+
+            // Validate inputs
+            if (isNaN(current) || isNaN(weight) || weight <= 0 || weight > 100) {
+                return { status: 'invalid', value: null };
+            }
+
+            if (targetLetter === 'F') {
+                return { status: 'any', value: 0 };
+            }
+
+            const w = weight / 100;
+            const currentContribution = current * (1 - w);
+            const required = (targetThreshold - currentContribution) / w;
+
+            if (required <= 0) {
+                return { status: 'secured', value: required };
+            } else if (required > 100) {
+                return { status: 'impossible', value: required };
+            } else if (required >= 90) {
+                return { status: 'challenging', value: required };
+            } else {
+                return { status: 'achievable', value: required };
+            }
+        }
+
+        /**
+         * Render the badge HTML for the "Required on Final" cell
+         */
+        function renderRequiredBadge(calc) {
+            if (calc.status === 'invalid') {
+                return `
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-500">
+                        <i class="ph ph-warning-circle"></i>
+                        Enter valid % & weight
+                    </span>
+                `;
+            }
+
+            if (calc.status === 'any') {
+                return `
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">
+                        Any score
+                    </span>
+                `;
+            }
+
+            const formattedScore = calc.value.toFixed(1) + '%';
+
+            if (calc.status === 'secured') {
+                return `
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                        <i class="ph-fill ph-check-circle text-sm text-emerald-600"></i>
+                        <span>Secured! (${Math.max(0, calc.value).toFixed(1)}%)</span>
+                    </div>
+                `;
+            }
+
+            if (calc.status === 'achievable') {
+                return `
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                        <span>${formattedScore}</span>
+                    </div>
+                `;
+            }
+
+            if (calc.status === 'challenging') {
+                return `
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-bold bg-amber-50 text-amber-700 border border-amber-200/80" title="High score needed (90% - 100%)">
+                        <i class="ph-fill ph-fire text-amber-500"></i>
+                        <span>${formattedScore}</span>
+                    </div>
+                `;
+            }
+
+            // Over 100% (Needs extra credit)
+            return `
+                <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-50 text-rose-700 border border-rose-200/80" title="Exceeds 100% - requires extra credit">
+                    <i class="ph-fill ph-warning text-rose-500"></i>
+                    <span>${formattedScore}</span>
+                    <span class="text-[10px] uppercase tracking-wide bg-rose-100 px-1.5 py-0.5 rounded-md font-semibold">EC</span>
+                </div>
+            `;
+        }
+
+        /**
+         * Render all rows in the table
+         */
+        function renderTable() {
+            if (courses.length === 0) {
+                tableBody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                courseCountLabel.textContent = '0 classes active';
+                updateGpaSummary();
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            courseCountLabel.textContent = `${courses.length} ${courses.length === 1 ? 'class' : 'classes'} active`;
+
+            tableBody.innerHTML = courses.map(course => {
+                const calc = calculateRequiredFinal(course.current, course.target, course.weight);
+
+                const optionsHtml = GRADE_SCALE.map(g => {
+                    const selected = g.letter === course.target ? 'selected' : '';
+                    return `<option value="${g.letter}" ${selected}>${g.label}</option>`;
+                }).join('');
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition-colors group" data-id="${course.id}">
+                        <!-- Class Name -->
+                        <td class="py-3 pl-5 pr-3">
+                            <input 
+                                type="text" 
+                                value="${escapeHtml(course.name)}" 
+                                placeholder="e.g. Biology"
+                                data-field="name"
+                                class="course-input w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition text-sm"
+                            />
+                        </td>
+
+                        <!-- Current Grade % -->
+                        <td class="py-3 px-3">
+                            <div class="relative flex items-center">
+                                <input 
+                                    type="number" 
+                                    step="0.1" 
+                                    min="0" 
+                                    max="150"
+                                    value="${course.current}" 
+                                    placeholder="88.5"
+                                    data-field="current"
+                                    class="course-input w-full pl-3 pr-7 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition text-sm"
+                                />
+                                <span class="absolute right-3 text-slate-400 text-xs font-semibold pointer-events-none">%</span>
+                            </div>
+                        </td>
+
+                        <!-- Target Letter Grade -->
+                        <td class="py-3 px-3">
+                            <div class="relative">
+                                <select 
+                                    data-field="target"
+                                    class="course-input w-full appearance-none pl-3 pr-8 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition text-sm cursor-pointer"
+                                >
+                                    ${optionsHtml}
+                                </select>
+                                <i class="ph-bold ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                            </div>
+                        </td>
+
+                        <!-- Final Exam Weight % -->
+                        <td class="py-3 px-3">
+                            <div class="relative flex items-center">
+                                <input 
+                                    type="number" 
+                                    step="1" 
+                                    min="1" 
+                                    max="100"
+                                    value="${course.weight}" 
+                                    placeholder="20"
+                                    data-field="weight"
+                                    class="course-input w-full pl-3 pr-7 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition text-sm"
+                                />
+                                <span class="absolute right-3 text-slate-400 text-xs font-semibold pointer-events-none">%</span>
+                            </div>
+                        </td>
+
+                        <!-- Optional Credits Column -->
+                        <td class="py-3 px-3 credits-col ${showCredits ? '' : 'hidden'}">
+                            <input 
+                                type="number" 
+                                step="0.5" 
+                                min="0.5" 
+                                max="10"
+                                value="${course.credits}" 
+                                data-field="credits"
+                                class="course-input w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition text-sm"
+                            />
+                        </td>
+
+                        <!-- Required Final Score Output -->
+                        <td class="py-3 px-3 required-output-cell">
+                            ${renderRequiredBadge(calc)}
+                        </td>
+
+                        <!-- Delete Row Button -->
+                        <td class="py-3 pl-2 pr-5 text-right">
+                            <button 
+                                type="button" 
+                                class="delete-row-btn p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                                title="Remove class"
+                                aria-label="Remove class"
+                            >
+                                <i class="ph ph-trash text-lg"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Sync header visibility for credits column
+            document.querySelectorAll('th.credits-col').forEach(th => {
+                th.classList.toggle('hidden', !showCredits);
+            });
+
+            updateGpaSummary();
+        }
+
+        /**
+         * Update only the specific row's output badge & the GPA summary (prevents losing input focus while typing)
+         */
+        function handleRowInput(e) {
+            const target = e.target;
+            if (!target.classList.contains('course-input')) return;
+
+            const row = target.closest('tr');
+            const id = Number(row.dataset.id);
+            const field = target.dataset.field;
+            const course = courses.find(c => c.id === id);
+            if (!course) return;
+
+            if (field === 'name') {
+                course.name = target.value;
+            } else if (field === 'target') {
+                course.target = target.value;
+            } else if (field === 'current' || field === 'weight' || field === 'credits') {
+                course[field] = target.value === '' ? NaN : parseFloat(target.value);
+            }
+
+            // Recalculate just this row's badge
+            const calc = calculateRequiredFinal(course.current, course.target, course.weight);
+            const outputCell = row.querySelector('.required-output-cell');
+            if (outputCell) {
+                outputCell.innerHTML = renderRequiredBadge(calc);
+            }
+
+            // Update bottom GPA summary
+            updateGpaSummary();
+        }
+
+        /**
+         * Calculate and render the bottom GPA Calculator Summary
+         */
+        function updateGpaSummary() {
+            if (courses.length === 0) {
+                calculatedGpaEl.textContent = '0.00';
+                totalCreditsDisplayEl.textContent = '0.0';
+                totalPointsDisplayEl.textContent = '0.00';
+                gpaStandingTextEl.textContent = 'Add classes to calculate GPA';
+                gpaBreakdownPillsEl.innerHTML = '<span class="text-xs text-slate-400 italic">No classes selected</span>';
+                return;
+            }
+
+            let totalCredits = 0;
+            let totalQualityPoints = 0;
+
+            const pillsHtml = courses.map(course => {
+                const gradeInfo = getGradeInfo(course.target);
+                const weightFactor = showCredits ? (isNaN(course.credits) || course.credits <= 0 ? 1 : course.credits) : 1;
+
+                totalCredits += weightFactor;
+                totalQualityPoints += gradeInfo.gpa * weightFactor;
+
+                const displayName = course.name.trim() || 'Untitled Class';
+                const creditTag = showCredits ? ` · ${weightFactor} cr` : '';
+
+                // Color code pill based on GPA points
+                let pillStyle = 'bg-slate-100 text-slate-700 border-slate-200';
+                if (gradeInfo.gpa >= 3.7) pillStyle = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                else if (gradeInfo.gpa >= 3.0) pillStyle = 'bg-indigo-50 text-indigo-800 border-indigo-200';
+                else if (gradeInfo.gpa >= 2.0) pillStyle = 'bg-amber-50 text-amber-800 border-amber-200';
+                else pillStyle = 'bg-rose-50 text-rose-800 border-rose-200';
+
+                return `
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium ${pillStyle}">
+                        <span class="truncate max-w-[130px] font-semibold">${escapeHtml(displayName)}</span>
+                        <span class="opacity-60">|</span>
+                        <span class="font-bold">${course.target}</span>
+                        <span class="opacity-75">(${gradeInfo.gpa.toFixed(1)}${creditTag})</span>
+                    </div>
+                `;
+            }).join('');
+
+            const gpa = totalCredits > 0 ? (totalQualityPoints / totalCredits) : 0;
+
+            calculatedGpaEl.textContent = gpa.toFixed(2);
+            totalCreditsDisplayEl.textContent = showCredits ? totalCredits.toFixed(1) : `${courses.length} classes`;
+            totalPointsDisplayEl.textContent = totalQualityPoints.toFixed(2);
+            gpaBreakdownPillsEl.innerHTML = pillsHtml;
+
+            // Friendly academic standing indicator
+            if (gpa >= 3.9) gpaStandingTextEl.textContent = 'Summa Cum Laude / Highest Honors';
+            else if (gpa >= 3.7) gpaStandingTextEl.textContent = 'Magna Cum Laude / Dean\'s List';
+            else if (gpa >= 3.5) gpaStandingTextEl.textContent = 'Cum Laude / Honor Roll';
+            else if (gpa >= 3.0) gpaStandingTextEl.textContent = 'Solid B+ / B Average';
+            else if (gpa >= 2.0) gpaStandingTextEl.textContent = 'Good Academic Standing';
+            else gpaStandingTextEl.textContent = 'Needs Improvement';
+        }
+
+        /**
+         * Populate the Rounded Grade Thresholds Reference Card
+         */
+        function renderGradeLegend() {
+            gradeScaleLegendEl.innerHTML = GRADE_SCALE.map(g => {
+                const cutoffText = g.letter === 'F' ? '< 59.5%' : `≥ ${g.threshold.toFixed(1)}%`;
+                return `
+                    <div class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+                        <div>
+                            <span class="font-bold text-slate-800">${g.letter}</span>
+                            <span class="text-slate-500 ml-1">${cutoffText}</span>
+                        </div>
+                        <span class="font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded-md">${g.gpa.toFixed(1)}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /**
+         * Add a new blank class row
+         */
+        function addNewClass() {
+            courses.push({
+                id: nextId++,
+                name: `Class ${courses.length + 1}`,
+                current: 88.0,
+                target: 'A',
+                weight: 20,
+                credits: 3
+            });
+            renderTable();
+            showToast('New class added');
+        }
+
+        /**
+         * Delete a class row by ID
+         */
+        function deleteClass(id) {
+            courses = courses.filter(c => c.id !== id);
+            renderTable();
+            showToast('Class removed');
+        }
+
+        /**
+         * Escape HTML to prevent XSS in text inputs
+         */
+        function escapeHtml(str) {
+            if (typeof str !== 'string') return '';
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Event Listeners
+        tableBody.addEventListener('input', handleRowInput);
+        tableBody.addEventListener('change', handleRowInput);
+
+        tableBody.addEventListener('click', (e) => {
+            const deleteBtn = e.target.closest('.delete-row-btn');
+            if (deleteBtn) {
+                const row = deleteBtn.closest('tr');
+                const id = Number(row.dataset.id);
+                deleteClass(id);
+            }
+        });
+
+        document.getElementById('addClassBtn').addEventListener('click', addNewClass);
+        document.getElementById('footerAddBtn').addEventListener('click', addNewClass);
+        document.getElementById('emptyAddBtn').addEventListener('click', addNewClass);
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            courses = JSON.parse(JSON.stringify(DEFAULT_COURSES));
+            nextId = 6;
+            renderTable();
+            showToast('Reset to default classes');
+        });
+
+        toggleCreditsCheckbox.addEventListener('change', (e) => {
+            showCredits = e.target.checked;
+            gpaModeBadge.textContent = showCredits ? 'Credit-Weighted GPA' : 'Equal Weight (1.0 cr)';
+            renderTable();
+        });
+
+        // Initialize application
+        renderGradeLegend();
+        renderTable();
+    </script>
+</body>
+</html>
